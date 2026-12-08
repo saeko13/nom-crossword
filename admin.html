@@ -1,0 +1,17 @@
+<!doctype html><meta charset="utf-8"><title>OCR шалгах</title>
+<style>body{font-family:system-ui;margin:1rem}main{display:flex;flex-wrap:wrap;gap:1rem}img,textarea{width:min(100%,36rem)}textarea{height:50rem}</style>
+<h1>OCR текст шалгах</h1>
+<p><input id="t" type="password" placeholder="Админ токен"> <input id="n" type="number" min="1" value="4">
+<button onclick="load()">Нээх</button> <button onclick="save(false)">Хадгалах</button>
+<button onclick="save(true)">Батлах</button> <button onclick="retry()">Дахин OCR</button></p>
+<p id="info"></p><main><img id="img" alt="Хуудасны зураг"><textarea id="text"></textarea></main>
+<script>
+const $=id=>document.getElementById(id);let current;
+async function call(path,opt={}){const r=await fetch('/api/book/page/'+path,{...opt,headers:{'X-Admin-Token':$('t').value,'Content-Type':'application/json'}});
+ if(!r.ok){const m=await r.text();$('info').textContent='Алдаа: '+m;throw Error(m)}return r}
+function show(p){current=p.page_number;$('text').value=p.text||'';
+ $('info').textContent=`Хуудас ${p.page_number} | арга: ${p.method} | төлөв: ${p.status} | итгэлцэл: ${p.confidence??'-'} | ${p.approved?'батлагдсан':'батлаагүй'} | ${p.reasons.join(', ')} ${p.error||''}`+(p.corrected_text!==null?' | засварласан текст харагдаж байна':'')}
+async function load(){show(await(await call($('n').value)).json());$('img').src=URL.createObjectURL(await(await call(current+'/image')).blob())}
+async function save(approved){show(await(await call(current,{method:'PUT',body:JSON.stringify({text:$('text').value,approved})})).json())}
+async function retry(){$('info').textContent='OCR ажиллаж байна...';show(await(await call(current+'/retry-ocr',{method:'POST'})).json())}
+</script>
